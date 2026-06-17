@@ -19,6 +19,9 @@ MAX_FILES = 40
 # NFR-3: hard cap on LLM calls per PR run, to prevent runaway retries.
 MAX_LLM_CALLS = 4
 
+# Directory the verification suite (pytest) runs in, relative to the checkout.
+DEFAULT_TEST_WORKDIR = "chess-analysis-worker"
+
 
 @dataclass(frozen=True)
 class Config:
@@ -27,6 +30,7 @@ class Config:
     pr_number: int
     anthropic_api_key: str
     model: str = DEFAULT_MODEL
+    test_workdir: str = DEFAULT_TEST_WORKDIR
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -38,6 +42,7 @@ class Config:
             pr_number=pr_number,
             anthropic_api_key=_require("ANTHROPIC_API_KEY"),
             model=os.environ.get("REVIEWBOT_MODEL", DEFAULT_MODEL),
+            test_workdir=os.environ.get("REVIEWBOT_TEST_WORKDIR", DEFAULT_TEST_WORKDIR),
         )
 
 

@@ -26,6 +26,28 @@ class ChangedFile:
     truncated: bool = False
 
 
+@dataclass
+class PRMeta:
+    head_ref: str  # branch the PR is merging FROM (fix PR targets this)
+    base_ref: str
+    head_sha: str
+
+
+def fetch_pr_meta(cfg: config.Config) -> PRMeta:
+    resp = requests.get(
+        f"{_API}/repos/{cfg.repo}/pulls/{cfg.pr_number}",
+        headers=_headers(cfg.github_token),
+        timeout=30,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    return PRMeta(
+        head_ref=data["head"]["ref"],
+        base_ref=data["base"]["ref"],
+        head_sha=data["head"]["sha"],
+    )
+
+
 def _headers(token: str) -> dict[str, str]:
     return {
         "Authorization": f"Bearer {token}",

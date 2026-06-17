@@ -1,16 +1,28 @@
 name: "ChessLab AI Review Bot"
-description: "LLM reviews a PR diff and posts a comment. The LLM only proposes; gates decide (Phase 1: review only)."
+description: "LLM reviews a PR and proposes fixes; a deterministic test gate decides what gets published."
 inputs:
   anthropic-api-key:
     description: "Anthropic API key (store in repo secrets)."
     required: true
   github-token:
-    description: "Token with pull-requests:write."
+    description: "Token with pull-requests:write (and contents:write for fix mode)."
     required: true
+  mode:
+    description: "review (FR-1~3) or fix (FR-4~7)."
+    required: false
+    default: "review"
   model:
-    description: "Review model id."
+    description: "Review/fix model id."
     required: false
     default: "claude-opus-4-8"
+  test-workdir:
+    description: "Directory the pytest verification suite runs in (fix mode)."
+    required: false
+    default: "chess-analysis-worker"
+  test-requirements:
+    description: "requirements.txt installed before running tests (fix mode)."
+    required: false
+    default: "chess-analysis-worker/requirements.txt"
 runs:
   using: "composite"
   steps:
@@ -21,12 +33,17 @@ runs:
     - name: Install reviewbot
       shell: bash
       run: pip install "${{ github.action_path }}"
-    - name: Run review
+    - name: Install test dependencies (fix mode)
+      if: inputs.mode == 'fix'
+      shell: bash
+      run: pip install -r "${{ inputs.test-requirements }}"
+    - name: Run
       shell: bash
       env:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         REVIEWBOT_MODEL: ${{ inputs.model }}
+        REVIEWBOT_TEST_WORKDIR: ${{ inputs.test-workdir }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         GITHUB_REPOSITORY: ${{ github.repository }}
-      run: python -m reviewbot review
+      run: python -m reviewbot "${{ inputs.mode }}"

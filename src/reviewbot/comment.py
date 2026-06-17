@@ -11,7 +11,8 @@ import requests
 from . import config
 
 _API = "https://api.github.com"
-_MARKER = "<!-- chesslab-review-bot -->"
+REVIEW_MARKER = "<!-- chesslab-review-bot -->"
+FIX_MARKER = "<!-- chesslab-review-bot:fix -->"
 
 
 def _headers(token: str) -> dict[str, str]:
@@ -22,9 +23,9 @@ def _headers(token: str) -> dict[str, str]:
     }
 
 
-def upsert_comment(cfg: config.Config, body_md: str) -> None:
-    body = f"{_MARKER}\n{body_md}"
-    existing_id = _find_existing(cfg)
+def upsert_comment(cfg: config.Config, body_md: str, marker: str = REVIEW_MARKER) -> None:
+    body = f"{marker}\n{body_md}"
+    existing_id = _find_existing(cfg, marker)
     if existing_id is not None:
         resp = requests.patch(
             f"{_API}/repos/{cfg.repo}/issues/comments/{existing_id}",
@@ -42,7 +43,7 @@ def upsert_comment(cfg: config.Config, body_md: str) -> None:
     resp.raise_for_status()
 
 
-def _find_existing(cfg: config.Config) -> int | None:
+def _find_existing(cfg: config.Config, marker: str) -> int | None:
     resp = requests.get(
         f"{_API}/repos/{cfg.repo}/issues/{cfg.pr_number}/comments",
         headers=_headers(cfg.github_token),
@@ -51,6 +52,6 @@ def _find_existing(cfg: config.Config) -> int | None:
     )
     resp.raise_for_status()
     for comment in resp.json():
-        if _MARKER in comment.get("body", ""):
+        if marker in comment.get("body", ""):
             return comment["id"]
     return None

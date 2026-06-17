@@ -1,0 +1,32 @@
+name: "ChessLab AI Review Bot"
+description: "LLM reviews a PR diff and posts a comment. The LLM only proposes; gates decide (Phase 1: review only)."
+inputs:
+  anthropic-api-key:
+    description: "Anthropic API key (store in repo secrets)."
+    required: true
+  github-token:
+    description: "Token with pull-requests:write."
+    required: true
+  model:
+    description: "Review model id."
+    required: false
+    default: "claude-opus-4-8"
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: Install reviewbot
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+    - name: Run review
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        REVIEWBOT_MODEL: ${{ inputs.model }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: python -m reviewbot review
